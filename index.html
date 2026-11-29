@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pratik Sabale · Portfolio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Developer portfolio with animated 3D skill charts">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one centered 1080px column; hero → 3D skills chart with legend → 3D focus donut → projects → contact.
+   Single dark "IDE at night" theme by choice: every color set explicitly. */
+:root {
+  color-scheme: dark;
+  --ink: #0e1422;        /* page ground */
+  --panel: #151d2f;      /* raised surfaces */
+  --line: #26314a;       /* hairlines, grid */
+  --text: #e4e8f1;
+  --muted: #8d98b3;
+  --amber: #f2b45a;      /* accent */
+  --sky: #6fb7ff;
+  --mint: #6fd6b4;
+  --rose: #ef7f8f;
+  --violet: #a796f5;
+  --f-display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--ink); }
+body {
+  background: var(--ink);
+  color: var(--text);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+a { color: var(--sky); }
+a:focus-visible, button:focus-visible, canvas:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+
+/* nav */
+nav { padding-block: 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.logo { font-family: var(--f-mono); font-weight: 600; color: var(--text); text-decoration: none; }
+.logo span { color: var(--amber); }
+.nav-links { display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; }
+.nav-links a { color: var(--muted); text-decoration: none; }
+.nav-links a:hover { color: var(--text); }
+
+/* hero */
+.hero { padding-block: 48px 32px; display: grid; gap: 18px; }
+.prompt { font-family: var(--f-mono); font-size: 14px; color: var(--mint); }
+.prompt .cursor { display: inline-block; width: .6em; height: 1.1em; background: var(--mint); vertical-align: -0.2em; animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+h1 { font-family: var(--f-display); font-weight: 800; font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.05; margin: 0; text-wrap: balance; letter-spacing: -0.02em; }
+h1 em { font-style: normal; color: var(--amber); }
+.lede { max-width: 60ch; color: var(--muted); font-size: 1.1rem; margin: 0; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.btn { font-family: var(--f-mono); font-size: 14px; padding: 10px 18px; border-radius: 6px; text-decoration: none; border: 1px solid var(--line); color: var(--text); background: transparent; }
+.btn.primary { background: var(--amber); color: #1b1408; border-color: var(--amber); font-weight: 600; }
+.btn:hover { border-color: var(--amber); }
+
+/* sections */
+section { padding-block: 48px; border-top: 1px solid var(--line); }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--amber); margin: 0 0 8px; }
+h2 { font-family: var(--f-display); font-weight: 700; font-size: clamp(1.6rem, 3.5vw, 2.2rem); margin: 0 0 12px; text-wrap: balance; }
+.sub { color: var(--muted); max-width: 62ch; margin: 0 0 24px; }
+
+/* chart panel */
+.chart-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; align-items: stretch; }
+.stage {
+  position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  aspect-ratio: 16 / 10; max-width: 100%; overflow: hidden; touch-action: none; cursor: grab;
+}
+.stage:active { cursor: grabbing; }
+.stage canvas { display: block; width: 100%; height: 100%; }
+.stage .hint { position: absolute; left: 12px; bottom: 10px; font-family: var(--f-mono); font-size: 11px; color: var(--muted); pointer-events: none; }
+.tip {
+  position: absolute; pointer-events: none; background: var(--ink); border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 10px; font-family: var(--f-mono); font-size: 12px; white-space: nowrap; transform: translate(-50%, -120%);
+}
+.legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; align-content: start; }
+.legend li { display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center; font-size: 14px; }
+.legend li[data-active="true"] .name { color: var(--amber); }
+.swatch { width: 12px; height: 12px; border-radius: 3px; }
+.legend .val { font-family: var(--f-mono); font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+.legend .bar { grid-column: 2 / 4; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.legend .bar i { display: block; height: 100%; }
+.scale-note { font-family: var(--f-mono); font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+/* projects */
+.projects { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.project { border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 10px; align-content: start; }
+.project h3 { font-family: var(--f-display); font-size: 1.15rem; margin: 0; }
+.project p { margin: 0; color: var(--muted); font-size: 15px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tags span { font-family: var(--f-mono); font-size: 11px; padding: 3px 8px; border-radius: 4px; background: var(--panel); color: var(--sky); }
+.stats { font-family: var(--f-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* contact */
+.contact { display: flex; gap: 12px; flex-wrap: wrap; }
+footer { padding-block: 32px; color: var(--muted); font-size: 13px; font-family: var(--f-mono); border-top: 1px solid var(--line); }
+
+.example-flag { font-family: var(--f-mono); font-size: 11px; color: var(--ink); background: var(--amber); padding: 2px 6px; border-radius: 3px; vertical-align: middle; }
+
+@media (max-width: 760px) {
+  .chart-grid { grid-template-columns: 1fr; }
+  .stage { aspect-ratio: 4 / 3.4; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prompt .cursor { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav>
+    <a class="logo" href="#top">&lt;pratik<span>.</span>sabale /&gt;</a>
+    <div class="nav-links">
+      <a href="#skills">Skills</a>
+      <a href="#focus">Focus</a>
+      <a href="#projects">Projects</a>
+      <a href="#contact">Contact</a>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="prompt">~/portfolio $ whoami<span class="cursor"></span></div>
+    <h1>I build fast, <em>useful</em> software for the web.</h1>
+    <p class="lede">I'm Pratik Sabale, a web developer who builds fast, interactive websites with HTML, CSS, JavaScript and three.js. I like clean code, small pages and interfaces that respond instantly.</p>
+    <div class="cta">
+      <a class="btn primary" href="#projects">See projects</a>
+      <a class="btn" href="#contact">Get in touch</a>
+    </div>
+  </header>
+
+  <section id="skills">
+    <p class="eyebrow">Skills · proficiency 0–100</p>
+    <h2>Languages I write every week</h2>
+    <p class="sub">Bar height is self-rated proficiency on a 0–100 scale. Drag to rotate the chart, hover or tap a bar to read its value. <span class="example-flag">EXAMPLE DATA</span></p>
+    <div class="chart-grid">
+      <div class="stage" id="skillStage" tabindex="0" aria-label="3D bar chart of language proficiency. Values are listed beside the chart.">
+        <div class="tip" id="skillTip" hidden></div>
+        <div class="hint">drag to orbit</div>
+      </div>
+      <div>
+        <ul class="legend" id="skillLegend"></ul>
+        <p class="scale-note">Grid lines at 25, 50, 75, 100</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="focus">
+    <p class="eyebrow">Focus · share of working hours</p>
+    <h2>Where my time goes</h2>
+    <p class="sub">Each slice is a share of a typical month. Slice thickness also rises with the share, so bigger areas stand taller. <span class="example-flag">EXAMPLE DATA</span></p>
+    <div class="chart-grid">
+      <div class="stage" id="focusStage" tabindex="0" aria-label="3D donut chart of time split across work areas. Values are listed beside the chart.">
+        <div class="tip" id="focusTip" hidden></div>
+        <div class="hint">drag to orbit</div>
+      </div>
+      <div>
+        <ul class="legend" id="focusLegend"></ul>
+        <p class="scale-note">Slices sum to 100%</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="projects">
+    <p class="eyebrow">Selected work</p>
+    <h2>Projects</h2>
+    <p class="sub">Live sites and source code on GitHub.</p>
+    <div class="projects">
+      <article class="project">
+        <h3>Shambhala Consultancy — 3D website</h3>
+        <p>Redesign concept for shambhalatech.co.in: four pages, each with its own animated three.js scene, 3D page-opening transitions, tilt and flip cards, and a contact form.</p>
+        <div class="tags"><span>three.js</span><span>JavaScript</span><span>HTML/CSS</span></div>
+        <div class="stats"><a href="https://pratik101sabale-dotcom.github.io/shambhala/">Live site</a> · <a href="https://github.com/pratik101sabale-dotcom/shambhala">Source</a></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="contact">
+    <p class="eyebrow">Contact</p>
+    <h2>Let's build something</h2>
+    <p class="sub">Open to freelance work and full-time roles.</p>
+    <div class="contact">
+      <a class="btn primary" href="https://github.com/pratik101sabale-dotcom">GitHub</a>
+    </div>
+  </section>
+
+  <footer>© 2026 Pratik Sabale · built with HTML, CSS and three.js</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  // ---- Data: edit these to update the charts ----
+  const SKILLS = [
+    { name: "TypeScript", value: 90, color: "#6fb7ff" },
+    { name: "Go",         value: 82, color: "#6fd6b4" },
+    { name: "Python",     value: 78, color: "#f2b45a" },
+    { name: "SQL",        value: 70, color: "#a796f5" },
+    { name: "Rust",       value: 45, color: "#ef7f8f" },
+    { name: "Bash",       value: 62, color: "#c9d2e3" },
+  ];
+  const FOCUS = [
+    { name: "Frontend",      value: 35, color: "#6fb7ff" },
+    { name: "Backend & APIs",value: 30, color: "#6fd6b4" },
+    { name: "DevOps & CI",   value: 15, color: "#f2b45a" },
+    { name: "Data & SQL",    value: 12, color: "#a796f5" },
+    { name: "Learning",      value: 8,  color: "#ef7f8f" },
+  ];
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function buildLegend(el, rows, max, unit) {
+    el.innerHTML = rows.map((r, i) => `
+      <li data-i="${i}">
+        <span class="swatch" style="background:${r.color}"></span>
+        <span class="name">${r.name}</span>
+        <span class="val">${r.value}${unit}</span>
+        <span class="bar"><i style="width:${(r.value / max) * 100}%;background:${r.color}"></i></span>
+      </li>`).join("");
+  }
+  buildLegend(document.getElementById("skillLegend"), SKILLS, 100, "");
+  buildLegend(document.getElementById("focusLegend"), FOCUS, Math.max(...FOCUS.map(f => f.value)), "%");
+
+  if (!window.THREE) return; // legends already show every value
+
+  function textSprite(text, color, size = 44) {
+    const c = document.createElement("canvas");
+    const ctx = c.getContext("2d");
+    ctx.font = `600 ${size}px JetBrains Mono, monospace`;
+    const w = Math.ceil(ctx.measureText(text).width) + 16;
+    c.width = w; c.height = size + 16;
+    ctx.font = `600 ${size}px JetBrains Mono, monospace`;
+    ctx.fillStyle = color; ctx.textBaseline = "middle";
+    ctx.fillText(text, 8, c.height / 2);
+    const tex = new THREE.CanvasTexture(c);
+    tex.minFilter = THREE.LinearFilter;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    const scale = 0.011;
+    s.scale.set(c.width * scale, c.height * scale, 1);
+    return s;
+  }
+
+  // Shared scene scaffold: renderer, camera orbit by drag, hover picking, resize.
+  function makeScene(stage, tipEl, legendEl, opts) {
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    stage.prepend(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+    const key = new THREE.DirectionalLight(0xffffff, 0.8); key.position.set(5, 10, 7); scene.add(key);
+    const rim = new THREE.DirectionalLight(0x6fb7ff, 0.35); rim.position.set(-6, 4, -6); scene.add(rim);
+
+    let theta = opts.theta, phi = opts.phi, radius = opts.radius;
+    let dragging = false, lastX = 0, lastY = 0, idle = 0;
+    const target = opts.target || new THREE.Vector3(0, 0, 0);
+
+    function placeCamera() {
+      camera.position.set(
+        target.x + radius * Math.sin(phi) * Math.sin(theta),
+        target.y + radius * Math.cos(phi),
+        target.z + radius * Math.sin(phi) * Math.cos(theta));
+      camera.lookAt(target);
+    }
+
+    const el = renderer.domElement;
+    el.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; el.setPointerCapture(e.pointerId); });
+    el.addEventListener("pointerup", () => { dragging = false; });
+    el.addEventListener("pointercancel", () => { dragging = false; });
+
+    const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+    let hovered = null;
+    function setHover(obj, x, y) {
+      if (hovered && hovered !== obj) opts.onHover(hovered, false);
+      hovered = obj;
+      [...legendEl.children].forEach(li => li.dataset.active = obj && +li.dataset.i === obj.userData.i ? "true" : "false");
+      if (obj) {
+        opts.onHover(obj, true);
+        tipEl.textContent = obj.userData.label;
+        tipEl.style.left = x + "px"; tipEl.style.top = y + "px";
+        tipEl.hidden = false;
+      } else tipEl.hidden = true;
+    }
+    el.addEventListener("pointermove", e => {
+      const r = el.getBoundingClientRect();
+      if (dragging) {
+        theta -= (e.clientX - lastX) * 0.008;
+        phi = Math.min(1.45, Math.max(0.35, phi - (e.clientY - lastY) * 0.006));
+        lastX = e.clientX; lastY = e.clientY; idle = 0;
+      }
+      mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      ray.setFromCamera(mouse, camera);
+      const hit = ray.intersectObjects(opts.pickables)[0];
+      setHover(hit ? hit.object : null, e.clientX - r.left, e.clientY - r.top);
+    });
+    el.addEventListener("pointerleave", () => setHover(null));
+    stage.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft") theta += 0.15;
+      if (e.key === "ArrowRight") theta -= 0.15;
+    });
+
+    function resize() {
+      const w = stage.clientWidth, h = stage.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    new ResizeObserver(resize).observe(stage);
+    resize();
+
+    let visible = true;
+    new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(stage);
+
+    const clock = new THREE.Clock();
+    function loop() {
+      requestAnimationFrame(loop);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      if (!visible) return;
+      idle += dt;
+      if (!dragging && !reduceMotion && idle > 1.5) theta += dt * 0.18;
+      opts.tick && opts.tick(dt);
+      placeCamera();
+      renderer.render(scene, camera);
+    }
+    placeCamera();
+    loop();
+    return scene;
+  }
+
+  // ---------- 3D bar chart ----------
+  {
+    const stage = document.getElementById("skillStage");
+    const MAXH = 4;                 // world units for value 100
+    const gap = 1.25, n = SKILLS.length;
+    const x0 = -((n - 1) * gap) / 2;
+    const bars = [];
+    const scene = makeScene(stage, document.getElementById("skillTip"), document.getElementById("skillLegend"), {
+      theta: 0.55, phi: 1.1, radius: 13, target: new THREE.Vector3(0, 1.6, 0),
+      pickables: bars,
+      onHover: (m, on) => m.material.emissive.setHex(on ? 0x332211 : 0x000000),
+      tick: dt => bars.forEach(b => {
+        const d = b.userData;
+        if (d.t < 1) {
+          d.t = Math.min(1, d.t + dt * 0.9 * (d.delay <= 0 ? 1 : 0));
+          d.delay -= dt;
+          const e = 1 - Math.pow(1 - d.t, 3);
+          b.scale.y = Math.max(0.001, e);
+          b.position.y = (d.h * e) / 2;
+          d.cap.position.y = d.h * e + 0.45;
+        }
+      }),
+    });
+
+    // floor + value grid lines (25/50/75/100) on a back wall
+    const width = n * gap + 0.6, depth = 2.4;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), new THREE.MeshStandardMaterial({ color: 0x1a2338 }));
+    floor.rotation.x = -Math.PI / 2; scene.add(floor);
+    const lineMat = new THREE.LineBasicMaterial({ color: 0x26314a });
+    [25, 50, 75, 100].forEach(v => {
+      const y = (v / 100) * MAXH;
+      const g = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-width / 2, y, -depth / 2), new THREE.Vector3(width / 2, y, -depth / 2),
+        new THREE.Vector3(width / 2, y, depth / 2)]);
+      scene.add(new THREE.Line(g, lineMat));
+      const lbl = textSprite(String(v), "#8d98b3", 34);
+      lbl.position.set(-width / 2 - 0.4, y, -depth / 2);
+      scene.add(lbl);
+    });
+
+    SKILLS.forEach((s, i) => {
+      const h = (s.value / 100) * MAXH;
+      const geo = new THREE.BoxGeometry(0.8, h, 0.8);
+      const mat = new THREE.MeshStandardMaterial({ color: s.color, roughness: 0.45, metalness: 0.1, emissive: 0x000000 });
+      const bar = new THREE.Mesh(geo, mat);
+      const x = x0 + i * gap;
+      bar.position.set(x, h / 2, 0);
+      const cap = textSprite(String(s.value), "#e4e8f1", 40);
+      cap.position.set(x, h + 0.45, 0);
+      const name = textSprite(s.name, "#8d98b3", 32);
+      name.position.set(x, 0.3, depth / 2 + 0.45);
+      name.center.set(0.5, 0.5);
+      bar.userData = { i, h, label: `${s.name}: ${s.value}/100`, t: reduceMotion ? 1 : 0, delay: i * 0.12, cap };
+      if (!reduceMotion) { bar.scale.y = 0.001; bar.position.y = 0; cap.position.y = 0.45; }
+      scene.add(bar, cap, name);
+      bars.push(bar);
+    });
+  }
+
+  // ---------- 3D donut chart ----------
+  {
+    const stage = document.getElementById("focusStage");
+    const total = FOCUS.reduce((a, f) => a + f.value, 0);
+    const maxV = Math.max(...FOCUS.map(f => f.value));
+    const slices = [];
+    const group = new THREE.Group();
+    const scene = makeScene(stage, document.getElementById("focusTip"), document.getElementById("focusLegend"), {
+      theta: 0.3, phi: 0.95, radius: 11, target: new THREE.Vector3(0, 0.3, 0),
+      pickables: slices,
+      onHover: (m, on) => { m.userData.lift = on ? 1 : 0; },
+      tick: dt => {
+        slices.forEach(s => {
+          const d = s.userData;
+          d.cur += (d.lift - d.cur) * Math.min(1, dt * 10);
+          s.position.set(Math.cos(d.mid) * d.cur * 0.35, 0, -Math.sin(d.mid) * d.cur * 0.35);
+        });
+        if (group.userData.t < 1) {
+          group.userData.t = Math.min(1, group.userData.t + dt * 0.8);
+          const e = 1 - Math.pow(1 - group.userData.t, 3);
+          group.scale.set(e, e, e);
+          group.rotation.y = (1 - e) * -2.5;
+        }
+      },
+    });
+    group.userData.t = reduceMotion ? 1 : 0;
+    if (!reduceMotion) group.scale.setScalar(0.001);
+    scene.add(group);
+
+    let a = Math.PI / 2;
+    FOCUS.forEach((f, i) => {
+      const sweep = (f.value / total) * Math.PI * 2;
+      const outer = 3, inner = 1.6;
+      const shape = new THREE.Shape();
+      shape.absarc(0, 0, outer, a, a + sweep, false);
+      shape.absarc(0, 0, inner, a + sweep, a, true);
+      const height = 0.35 + (f.value / maxV) * 0.9;
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: 48 });
+      geo.rotateX(-Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.5 }));
+      const mid = a + sweep / 2;
+      mesh.userData = { i, label: `${f.name}: ${f.value}%`, mid, lift: 0, cur: 0 };
+      group.add(mesh); slices.push(mesh);
+
+      const lbl = textSprite(`${f.value}%`, "#e4e8f1", 38);
+      lbl.position.set(Math.cos(mid) * 3.7, height + 0.2, -Math.sin(mid) * 3.7);
+      group.add(lbl);
+      a += sweep;
+    });
+  }
+})();
+</script>
+</body>
+</html>
