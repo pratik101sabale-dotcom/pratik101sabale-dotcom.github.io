@@ -54,8 +54,20 @@ nav { padding-block: 20px; display: flex; justify-content: space-between; align-
 .nav-links a { color: var(--muted); text-decoration: none; }
 .nav-links a:hover { color: var(--text); }
 
-/* hero */
-.hero { padding-block: 48px 32px; display: grid; gap: 18px; }
+/* hero: full-bleed Vanta.js background behind nav + hero */
+.hero-shell { position: relative; isolation: isolate; overflow: hidden; min-height: min(88vh, 760px); }
+.vanta-bg { position: absolute; inset: 0; z-index: -2; background: var(--ink); }
+.hero-shell::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(14,20,34,.88) 0%, rgba(14,20,34,.55) 45%, rgba(14,20,34,0) 75%),
+    linear-gradient(180deg, rgba(14,20,34,0) 70%, var(--ink) 100%);
+}
+.hero { padding-block: 64px 48px; display: grid; gap: 18px; }
+.fx { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 28px; font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.fx button { font: inherit; color: var(--muted); background: rgba(21,29,47,.7); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.fx button[aria-pressed="true"] { color: #1b1408; background: var(--amber); border-color: var(--amber); font-weight: 600; }
+.fx button:hover { border-color: var(--amber); }
 .prompt { font-family: var(--f-mono); font-size: 14px; color: var(--mint); }
 .prompt .cursor { display: inline-block; width: .6em; height: 1.1em; background: var(--mint); vertical-align: -0.2em; animation: blink 1.1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
@@ -121,6 +133,8 @@ footer { padding-block: 32px; color: var(--muted); font-size: 13px; font-family:
 </head>
 <body>
 
+<div class="hero-shell">
+<div class="vanta-bg" id="vantaBg" aria-hidden="true"></div>
 <div class="wrap">
   <nav>
     <a class="logo" href="#top">&lt;pratik<span>.</span>sabale /&gt;</a>
@@ -140,7 +154,17 @@ footer { padding-block: 32px; color: var(--muted); font-size: 13px; font-family:
       <a class="btn primary" href="#projects">See projects</a>
       <a class="btn" href="#contact">Get in touch</a>
     </div>
+    <div class="fx" role="group" aria-label="Background effect">
+      <span>background ·</span>
+      <button type="button" data-fx="NET" aria-pressed="true">net</button>
+      <button type="button" data-fx="GLOBE" aria-pressed="false">globe</button>
+      <button type="button" data-fx="WAVES" aria-pressed="false">waves</button>
+    </div>
   </header>
+</div>
+</div>
+
+<div class="wrap">
 
   <section id="skills">
     <p class="eyebrow">Skills · proficiency 0–100</p>
@@ -185,6 +209,12 @@ footer { padding-block: 32px; color: var(--muted); font-size: 13px; font-family:
         <div class="tags"><span>three.js</span><span>JavaScript</span><span>HTML/CSS</span></div>
         <div class="stats"><a href="https://pratik101sabale-dotcom.github.io/shambhala/">Live site</a> · <a href="https://github.com/pratik101sabale-dotcom/shambhala">Source</a></div>
       </article>
+      <article class="project">
+        <h3>Animated hero backgrounds</h3>
+        <p>The hero on this page runs Vanta.js effects (net, globe, waves) on three.js, recoloured to the site palette, with a live switcher and a static fallback for reduced motion.</p>
+        <div class="tags"><span>Vanta.js</span><span>three.js</span><span>WebGL</span></div>
+        <div class="stats"><a href="#top">See it above</a> · <a href="https://github.com/tengbao/vanta">Vanta (MIT)</a></div>
+      </article>
     </div>
   </section>
 
@@ -200,7 +230,37 @@ footer { padding-block: 32px; color: var(--muted); font-size: 13px; font-family:
   <footer>© 2026 Pratik Sabale · built with HTML, CSS and three.js</footer>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+<script src="vendor/vanta/vanta.net.min.js"></script>
+<script src="vendor/vanta/vanta.globe.min.js"></script>
+<script src="vendor/vanta/vanta.waves.min.js"></script>
+<script>
+// ---- Vanta.js hero background (https://github.com/tengbao/vanta, MIT) ----
+(() => {
+  const el = document.getElementById("vantaBg");
+  const buttons = [...document.querySelectorAll(".fx button")];
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!window.VANTA || !window.THREE || reduce) {
+    document.querySelector(".fx").hidden = true; // plain dark hero
+    return;
+  }
+  const base = { el, mouseControls: true, touchControls: true, gyroControls: false,
+                 minHeight: 200, minWidth: 200, scale: 1, scaleMobile: 1, backgroundColor: 0x0e1422 };
+  const FX = {
+    NET:   { color: 0xf2b45a, points: 11, maxDistance: 21, spacing: 17, showDots: true },
+    GLOBE: { color: 0xf2b45a, color2: 0x6fb7ff, size: 1.1 },
+    WAVES: { color: 0x14213a, shininess: 40, waveHeight: 16, waveSpeed: 0.7, zoom: 0.85 },
+  };
+  let effect = null;
+  function start(name) {
+    if (effect) effect.destroy();
+    effect = VANTA[name]({ ...base, ...FX[name] });
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.fx === name));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => start(b.dataset.fx)));
+  start("NET");
+})();
+</script>
 <script>
 (() => {
   // ---- Data: edit these to update the charts ----
